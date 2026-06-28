@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smooth Python Editor</title>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        .header {
+            background: #252526;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #4ec9b0;
+            border-bottom: 1px solid #3c3c3c;
+        }
+        .editor-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+        }
+        textarea {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            color: #d4d4d4;
+            border: none;
+            padding: 15px;
+            font-size: 16px;
+            line-height: 1.5;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            caret-color: #ffffff;
+            position: absolute;
+            top: 0; left: 0; z-index: 2;
+        }
+        .console-panel {
+            height: 35%;
+            background: #111;
+            border-top: 2px solid #3c3c3c;
+            display: flex;
+            flex-direction: column;
+        }
+        .console-header {
+            background: #252526;
+            padding: 5px 15px;
+            font-size: 12px;
+            color: #858585;
+            text-transform: uppercase;
+        }
+        .output {
+            flex: 1;
+            padding: 15px;
+            font-size: 14px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .success { color: #4ec9b0; }
+        .error { color: #f44747; font-weight: bold; }
+        .status { color: #ce9178; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <div class="header">🐍 Python Live Beginner IDE</div>
+    
+    <div class="editor-container">
+        <textarea id="codeEditor" placeholder="# Type your Python code here...&#10;print('Hello World!')" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    </div>
+
+    <div class="console-panel">
+        <div class="console-header">Live Output & Error Log</div>
+        <div id="consoleOutput" class="output status">Initializing Python environment... Please wait...</div>
+    </div>
+
+    <script>
+        let pyodideInstance = null;
+        const editor = document.getElementById('codeEditor');
+        const output = document.getElementById('consoleOutput');
+
+        // Initialize Pyodide Runtime
+        async function initPython() {
+            try {
+                pyodideInstance = await loadPyodide();
+                output.className = "output success";
+                output.innerText = "Python Environment Ready! Start typing your code.";
+                
+                // Add event listener for realtime compilation as they type
+                editor.addEventListener('input', runPythonRealtime);
+            } catch (err) {
+                output.className = "output error";
+                output.innerText = "Failed to load Python engine: " + err;
+            }
+        }
+
+        // Realtime Execution & Custom Error Handling
+        let executionTimeout;
+        function runPythonRealtime() {
+            clearTimeout(executionTimeout);
+            
+            // Wait slightly (250ms) after typing stops so it doesn't freeze the keyboard feel
+            executionTimeout = setTimeout(async () => {
+                const code = editor.value.trim();
+                if (!code) {
+                    output.innerText = "";
+                    return;
+                }
+
+                // Redirect python standard out to our custom console pane
+                let outputBuffer = "";
+                pyodideInstance.setStdout({ write: (text) => { outputBuffer += text; return text.length; } });
+                pyodideInstance.setStderr({ write: (text) => { outputBuffer += text; return text.length; } });
+
+                try {
+                    await pyodideInstance.runPythonAsync(code);
+                    output.className = "output success";
+                    output.innerText = outputBuffer || "Code executed successfully with no printed output.";
+                } catch (err) {
+                    output.className = "output error";
+                    
+                    // Simple Error Handler parsing for Beginners
+                    let cleanError = err.message;
+                    if(cleanError.includes("Python exception:")) {
+                        cleanError = cleanError.split("Python exception:")[1];
+                    }
+                    output.innerText = "⚠️ Error Found:\n" + cleanError.trim();
+                }
+            }, 250); 
+        }
+
+        // Run setup on startup
+        initPython();
+    </script>
+</body>
+</html>
