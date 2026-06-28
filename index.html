@@ -2,144 +2,262 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smooth Python Editor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Python Glass IDE</title>
     <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f0c20 0%, #15102a 100%);
+            --glass-bg: rgba(30, 25, 50, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-glow: rgba(78, 201, 176, 0.3);
+            --text-main: #f1f1f1;
+            --text-muted: #9a92b3;
+            --color-success: #4ec9b0;
+            --color-error: #ff5555;
+            --color-warning: #ffb86c;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
-            background-color: #1e1e1e;
-            color: #d4d4d4;
-            font-family: 'Courier New', Courier, monospace;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             display: flex;
             flex-direction: column;
             height: 100vh;
+            overflow: hidden;
+            padding: 12px;
+            gap: 12px;
         }
+
+        /* Premium Glass Header */
         .header {
-            background: #252526;
-            padding: 10px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            padding: 14px;
+            border-radius: 16px;
             text-align: center;
-            font-size: 14px;
-            font-weight: bold;
-            color: #4ec9b0;
-            border-bottom: 1px solid #3c3c3c;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
         }
+
+        .header span {
+            color: var(--color-success);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* Editor Wrapper */
         .editor-container {
             position: relative;
             flex: 1;
             width: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
         }
+
         textarea {
             width: 100%;
             height: 100%;
             background: transparent;
-            color: #d4d4d4;
+            color: #e2daff;
             border: none;
-            padding: 15px;
+            padding: 18px;
             font-size: 16px;
-            line-height: 1.5;
-            font-family: inherit;
+            line-height: 1.6;
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
             resize: none;
             outline: none;
-            caret-color: #ffffff;
-            position: absolute;
-            top: 0; left: 0; z-index: 2;
+            caret-color: var(--color-success);
+            overflow-y: auto;
         }
+
+        /* Console Glass Panel */
         .console-panel {
-            height: 35%;
-            background: #111;
-            border-top: 2px solid #3c3c3c;
+            height: 38%;
+            background: rgba(10, 8, 18, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
             display: flex;
             flex-direction: column;
+            box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
         }
+
         .console-header {
-            background: #252526;
-            padding: 5px 15px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px 18px;
             font-size: 12px;
-            color: #858585;
-            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
+
         .output {
             flex: 1;
-            padding: 15px;
+            padding: 16px 18px;
             font-size: 14px;
+            font-family: 'Courier New', Courier, monospace;
             overflow-y: auto;
             white-space: pre-wrap;
+            line-height: 1.5;
         }
-        .success { color: #4ec9b0; }
-        .error { color: #f44747; font-weight: bold; }
-        .status { color: #ce9178; font-style: italic; }
+
+        /* Bold Grok-Style Message States */
+        .status-loading { color: var(--color-warning); font-weight: 700; }
+        .status-success { color: var(--color-success); font-weight: 600; }
+        .status-error { 
+            color: var(--color-error); 
+            font-weight: 700;
+            background: rgba(255, 85, 85, 0.08);
+            border-left: 3px solid var(--color-error);
+            padding-left: 8px;
+        }
+
+        /* Floating Action Trigger for Mobile */
+        .run-btn {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            background: rgba(78, 201, 176, 0.2);
+            border: 1px solid var(--color-success);
+            backdrop-filter: blur(8px);
+            color: var(--color-success);
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(78, 201, 176, 0.2);
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .run-btn:active {
+            transform: scale(0.95);
+            background: var(--color-success);
+            color: #0f0c20;
+        }
     </style>
 </head>
 <body>
 
-    <div class="header">🐍 Python Live Beginner IDE</div>
+    <div class="header">
+        <span>⚡</span> GROK-STYLE PYTHON ENVIRONMENT
+    </div>
     
     <div class="editor-container">
-        <textarea id="codeEditor" placeholder="# Type your Python code here...&#10;print('Hello World!')" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <textarea id="codeEditor" placeholder="# Write Python code here...&#10;print('Hello World!')" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <button class="run-btn" onclick="runPythonRealtime(true)">Run Now</button>
     </div>
 
     <div class="console-panel">
-        <div class="console-header">Live Output & Error Log</div>
-        <div id="consoleOutput" class="output status">Initializing Python environment... Please wait...</div>
+        <div class="console-header">
+            <div>LIVE OUTPUT SYSTEM</div>
+            <div id="engineStatus" style="color: var(--color-warning);">● STARTING REPL</div>
+        </div>
+        <div id="consoleOutput" class="output status-loading">Initialising internal compilation layer... Standby.</div>
     </div>
 
     <script>
         let pyodideInstance = null;
         const editor = document.getElementById('codeEditor');
         const output = document.getElementById('consoleOutput');
+        const engineStatus = document.getElementById('engineStatus');
 
-        // Initialize Pyodide Runtime
+        // Initialize Pyodide Engine
         async function initPython() {
             try {
                 pyodideInstance = await loadPyodide();
-                output.className = "output success";
-                output.innerText = "Python Environment Ready! Start typing your code.";
+                output.className = "output status-success";
+                output.innerHTML = "<b>System Core Active.</b> Start typing Python code to check real-time streams.";
+                engineStatus.innerText = "● ONLINE";
+                engineStatus.style.color = "var(--color-success)";
                 
-                // Add event listener for realtime compilation as they type
-                editor.addEventListener('input', runPythonRealtime);
+                // Live typing listner
+                editor.addEventListener('input', () => runPythonRealtime(false));
             } catch (err) {
-                output.className = "output error";
-                output.innerText = "Failed to load Python engine: " + err;
+                output.className = "output status-error";
+                output.innerText = "Execution layer failure: " + err;
+                engineStatus.innerText = "● OFFLINE";
+                engineStatus.style.color = "var(--color-error)";
             }
         }
 
-        // Realtime Execution & Custom Error Handling
-        let executionTimeout;
-        function runPythonRealtime() {
-            clearTimeout(executionTimeout);
+        // Output and formatting process
+        let typingTimeout;
+        function runPythonRealtime(forceImmediate = false) {
+            clearTimeout(typingTimeout);
             
-            // Wait slightly (250ms) after typing stops so it doesn't freeze the keyboard feel
-            executionTimeout = setTimeout(async () => {
+            const delay = forceImmediate ? 0 : 300; // 300ms sweet spot for mobile keyboard pipelines
+            
+            typingTimeout = setTimeout(async () => {
                 const code = editor.value.trim();
                 if (!code) {
-                    output.innerText = "";
+                    output.innerHTML = "<span style='color: var(--text-muted);'>Console empty. awaiting sequence...</span>";
                     return;
                 }
 
-                // Redirect python standard out to our custom console pane
                 let outputBuffer = "";
-                pyodideInstance.setStdout({ write: (text) => { outputBuffer += text; return text.length; } });
-                pyodideInstance.setStderr({ write: (text) => { outputBuffer += text; return text.length; } });
+                
+                // Unified Stream Listener (Handles ASCII array buffer logs properly)
+                const captureStream = (text) => {
+                    if (typeof text === 'number') {
+                        outputBuffer += String.fromCharCode(text);
+                    } else if (text && text.constructor === Uint8Array) {
+                        outputBuffer += new TextDecoder("utf-8").decode(text);
+                    } else {
+                        outputBuffer += text;
+                    }
+                    return text.length;
+                };
+
+                pyodideInstance.setStdout({ write: captureStream });
+                pyodideInstance.setStderr({ write: captureStream });
 
                 try {
                     await pyodideInstance.runPythonAsync(code);
-                    output.className = "output success";
-                    output.innerText = outputBuffer || "Code executed successfully with no printed output.";
+                    output.className = "output status-success";
+                    output.innerHTML = outputBuffer ? `<b>❯ Execution Output:</b>\n${outputBuffer}` : "<b>❯ System Status:</b> Code ran cleanly with no explicit return strings.";
                 } catch (err) {
-                    output.className = "output error";
+                    output.className = "output status-error";
                     
-                    // Simple Error Handler parsing for Beginners
                     let cleanError = err.message;
                     if(cleanError.includes("Python exception:")) {
                         cleanError = cleanError.split("Python exception:")[1];
                     }
-                    output.innerText = "⚠️ Error Found:\n" + cleanError.trim();
+                    output.innerHTML = `<b>⚠️ COMPILATION FAULT:</b>\n${cleanError.trim()}`;
                 }
-            }, 250); 
+            }, delay);
         }
 
-        // Run setup on startup
         initPython();
     </script>
 </body>
